@@ -2,55 +2,64 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Classe;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ClasseController extends Controller
 {
-    public function index(): View //index method is responsible for retrieving all class records from the database and passing them to the view for display
+    public function index(Request $request): View
     {
-        //dd('index method called'); //debugging statement to check if the method is being called
-        $classes = Classe::with('student')->get(); //asks the model for all class records together with the related student
+        $search = trim((string) $request->query('search', ''));
 
-        return view('classes.index', compact('classes')); //sends data to a blade view
+        $classes = Classe::with('student')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($classQuery) use ($search) {
+                    $classQuery->where('title', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhereHas('student', function ($studentQuery) use ($search) {
+                            $studentQuery->where('name', 'like', "%{$search}%")
+                                ->orWhere('surname', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->get();
+
+        return view('classes.index', compact('classes'));
     }
 
     public function create(): View
     {
-        $students = Student::all(); //fetch all students because when adding a class we must choose a student
+        $students = Student::all();
 
         return view('classes.create', compact('students'));
     }
 
     public function show(Classe $class): View
     {
-        $classes = Classe::with('student')->find($class->id); //load the related student data for the given class
+        $class->load('student');
+
         return view('classes.show', compact('class'));
     }
 
     public function edit(Classe $class): View
     {
-        $students = Student::all(); //fetch all students so the selected class can be reassigned if needed
+        $students = Student::all();
 
         return view('classes.edit', compact('class', 'students'));
     }
 
     public function store(Request $request): RedirectResponse
     {
-        //STEP1: validate the request and save it
         $data = $request->validate([
             'student_id' => 'required|exists:students,id',
             'title' => 'required|string|max:255',
             'description' => 'required|string',
         ]);
 
-        //STEP2: Instatiate the object(classroom)||always instatiate when in a method handling a request, because you need to create a new record in the database
         $classroom = new Classe();
-
-        //STEP3: Pass all variable to the object and save it to the database
         $classroom->student_id = $data['student_id'];
         $classroom->title = $data['title'];
         $classroom->description = $data['description'];

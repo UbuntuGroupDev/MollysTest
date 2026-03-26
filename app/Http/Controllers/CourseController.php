@@ -10,9 +10,26 @@ use Illuminate\View\View;
 
 class CourseController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $courses = Course::with('classe.student')->get();
+        $search = trim((string) $request->query('search', ''));
+
+        $courses = Course::with('classe.student')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($courseQuery) use ($search) {
+                    $courseQuery->where('name', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhereHas('classe', function ($classQuery) use ($search) {
+                            $classQuery->where('title', 'like', "%{$search}%")
+                                ->orWhereHas('student', function ($studentQuery) use ($search) {
+                                    $studentQuery->where('name', 'like', "%{$search}%")
+                                        ->orWhere('surname', 'like', "%{$search}%");
+                                });
+                        });
+                });
+            })
+            ->get();
 
         return view('courses.index', compact('courses'));
     }
@@ -29,6 +46,13 @@ class CourseController extends Controller
         $classes = Classe::with('student')->get();
 
         return view('courses.edit', compact('course', 'classes'));
+    }
+
+    public function show(Course $course): View
+    {
+        $course->load('classe.student');
+
+        return view('courses.show', compact('course'));
     }
 
     public function store(Request $request): RedirectResponse
