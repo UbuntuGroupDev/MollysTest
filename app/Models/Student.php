@@ -14,6 +14,7 @@ class Student extends Model
         'title',
         'name',
         'surname',
+        'email',
         'cellphone',
         'idnumber',
         'address',

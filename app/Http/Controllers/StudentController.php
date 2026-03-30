@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendStudentWelcomeEmail;
 use App\Models\Student;
 use Illuminate\Http\Request;
 
@@ -34,6 +35,7 @@ class StudentController extends Controller
             'title' => 'required|string|max:7',
             'name' => 'required|string|max:255',
             'surname' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:students,email',
             'cellphone' => 'required|numeric|digits_between:1,20',
             'idnumber' => 'required|numeric|digits_between:1,20|unique:students,idnumber',
             'address' => 'required|string|max:500',
@@ -43,10 +45,12 @@ class StudentController extends Controller
         $student->title = $data['title'];
         $student->name = $data['name'];
         $student->surname = $data['surname'];
+        $student->email = $data['email'];
         $student->cellphone = $data['cellphone'];
         $student->idnumber = $data['idnumber'];
         $student->address = $data['address'];
         $student->save();
+        SendStudentWelcomeEmail::dispatch($student->id);
 
         return redirect()->route('students.index')
             ->with('success', 'Student created successfully.');
@@ -68,6 +72,7 @@ class StudentController extends Controller
             'title' => 'required|string|max:7',
             'name' => 'required|string|max:255',
             'surname' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:students,email,' . $student->id,
             'cellphone' => 'required|numeric|digits_between:1,20',
             'idnumber' => 'required|numeric|digits_between:1,20|unique:students,idnumber,' . $student->id,
             'address' => 'required|string|max:500',
@@ -76,6 +81,7 @@ class StudentController extends Controller
         $student->title = $data['title'];
         $student->name = $data['name'];
         $student->surname = $data['surname'];
+        $student->email = $data['email'];
         $student->cellphone = $data['cellphone'];
         $student->idnumber = $data['idnumber'];
         $student->address = $data['address'];

@@ -41,6 +41,17 @@
                     class="w-full border rounded px-3 py-2 
                     @error('surname') border-red-500 @else border-gray-300 @enderror">
             </div>
+            <div>
+                <label class="block text-gray-700 font-medium">Email</label>
+                <input type="email" name="email"
+                    value="{{ old('email') }}"
+                    class="w-full border rounded px-3 py-2
+                    @error('email') border-red-500 @else border-gray-300 @enderror">
+
+                @error('email')
+                    <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
+                @enderror
+            </div>
             <!-- Cellphone -->
             <div>
                 <label class="block text-gray-700 font-medium">Cellphone</label>
